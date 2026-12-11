@@ -23,13 +23,14 @@ ORDER BY t.created_at ASC;
 SELECT
     c.id AS customer_id,
     c.full_name AS customer_name,
-    SUM(t.amount) AS total_amount,
-    SUM(t.fee) AS total_fees
+    COALESCE(SUM(t.amount), 0) AS total_amount,
+    COALESCE(SUM(t.fee), 0) AS total_fees
 FROM customers c
-JOIN transfers t ON t.customer_id = c.id
-WHERE t.created_at >= DATE_TRUNC('month', CURRENT_TIMESTAMP)
-  AND t.created_at < DATE_TRUNC('month', CURRENT_TIMESTAMP)
-                         + INTERVAL '1 month'
+LEFT JOIN transfers t
+    ON t.customer_id = c.id
+    AND t.created_at >= DATE_TRUNC('month', CURRENT_TIMESTAMP)
+    AND t.created_at < DATE_TRUNC('month', CURRENT_TIMESTAMP)
+                            + INTERVAL '1 month'
 GROUP BY c.id, c.full_name
 ORDER BY total_amount DESC;
 

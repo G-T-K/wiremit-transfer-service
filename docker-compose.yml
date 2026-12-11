@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: wiremit-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wiremit_user
+      POSTGRES_PASSWORD: Godfrey321
+      POSTGRES_DB: wiremit_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./databases/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./databases/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wiremit_user -d wiremit_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: wiremit-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://wiremit_user:${POSTGRES_PASSWORD}@db:5432/wiremit_db
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
